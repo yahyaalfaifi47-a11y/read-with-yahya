@@ -70,7 +70,7 @@ function finish(){on=false;$('rec').textContent='🎙️ ابدأ التسجيل
   if(r.h)d.querySelector('i').textContent=r.h;d.querySelector('b').textContent=raw[i].replace(/[^\w']/g,'');
   d.querySelector('button').onclick=function(){speak(raw[i].replace(/[^\w']/g,''),.55)};L.appendChild(d);
   var pe=document.createElement('span');pe.className='ph';d.appendChild(pe);phon(raw[i].replace(/[^\w']/g,''),pe)}});
- var pc=Math.round(ok/ref.length*100);$('score').textContent=(pc>=85?'🌟 ممتاز! ':pc>=60?'👍 جيد! ':'💪 حاول مجددًا! ')+ok+' من '+ref.length+' ('+pc+'%)';
+ var pc=Math.round(ok/ref.length*100);var sc=Math.round(pc/10);$('score').textContent=(pc>=85?'🌟 ممتاز! ':pc>=60?'👍 جيد! ':'💪 حاول مجددًا! ')+'تقييمك: '+sc+' من 10 ⭐ ('+ok+' من '+ref.length+' كلمة صحيحة)';
  $('res').hidden=false;$('heard').textContent='سُمع: '+hyp.join(' ');window.__pc=pc}
 $('rec').onclick=function(){
  if(!SR){msg('هذا المتصفح لا يدعم التعرف على الصوت. افتح الرابط من Chrome.');return}
