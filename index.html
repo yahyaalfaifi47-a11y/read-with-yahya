@@ -74,7 +74,7 @@ function finish(){on=false;$('rec').textContent='🎙️ ابدأ التسجيل
  $('res').hidden=false;$('heard').textContent='سُمع: '+hyp.join(' ');window.__pc=pc}
 $('rec').onclick=function(){
  if(!SR){msg('هذا المتصفح لا يدعم التعرف على الصوت. افتح الرابط من Chrome.');return}
- if(on){on=false;try{rc.stop()}catch(e){}return}
+ if(on){try{rc.stop()}catch(e){}setTimeout(function(){if(on)finish()},2500);return}
  fin='';last='';$('res').hidden=true;plain();msg('');
  rc=new SR();rc.lang='en-US';rc.continuous=true;rc.interimResults=true;
  rc.onresult=function(e){last='';for(var i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)fin+=' '+e.results[i][0].transcript;else last+=' '+e.results[i][0].transcript}$('heard').textContent=(fin+last).trim()};
