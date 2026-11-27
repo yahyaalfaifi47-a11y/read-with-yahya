@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>اقرأ بصوتك</title>
+<style>
+:root{--bg:#f4f1ff;--card:#fff;--fg:#2d2a4a;--ok:#1f9d55;--bad:#d63b3b;--mis:#8a8aa3;--pr:#6d4de0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;padding:16px}
+.c{max-width:640px;margin:0 auto;background:var(--card);border-radius:22px;padding:18px;box-shadow:0 6px 24px #6d4de022}
+h1{font-size:19px;margin:0 0 6px}p.s{margin:0 0 12px;font-size:14px;opacity:.8}
+#txt{direction:ltr;text-align:left;font-size:22px;line-height:2.1;border:2px solid #e1dbff;border-radius:16px;padding:12px;margin:10px 0}
+.w{display:inline-block;padding:0 5px;margin:0 2px;border-radius:8px;cursor:pointer}
+.w.ok{background:#dff5e7;color:var(--ok)}.w.bad{background:#fde1e1;color:var(--bad)}.w.mis{background:#eee;color:var(--mis);text-decoration:line-through}
+button{font:inherit;border:0;border-radius:14px;padding:12px 18px;background:var(--pr);color:#fff;font-weight:700;margin:4px}
+button.g{background:#e8e3ff;color:var(--pr)}#rec.on{background:var(--bad)}
+#heard{direction:ltr;text-align:left;font-size:15px;opacity:.85;min-height:22px}
+#res{margin-top:10px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid #eee;padding:8px 0;direction:ltr}
+.ph{font-family:'Segoe UI',Arial,sans-serif;color:#6d4de0;font-size:17px}.row b{color:var(--ok)}.row i{color:var(--bad);font-style:normal}
+#msg{background:#fff4d6;border-radius:12px;padding:10px;font-size:14px;margin:8px 0}[hidden]{display:none!important}
+</style></head><body><div class="c">
+<h1>🎤 اقرأ النص بصوت عالٍ</h1>
+<p class="s">اضغط «ابدأ التسجيل»، اقرأ النص كاملًا، ثم اضغط «إيقاف». اضغط أي كلمة لتسمع نطقها الصحيح.</p>
+<div id="txt"></div>
+<div style="text-align:center">
+<button id="rec">🎙️ ابدأ التسجيل</button><button class="g" id="all">🔊 استمع للنص</button>
+</div>
+<div id="msg" hidden></div>
+<div id="heard"></div>
+<div id="res" hidden>
+<h1 id="score"></h1><div id="list"></div>
+<div style="text-align:center;margin-top:10px"><button id="again" class="g">🔁 أعد المحاولة</button><button id="done">✅ تم</button></div>
+</div></div>
+<script>
+(function(){
+var P=new URLSearchParams(location.hash.slice(1)||location.search.slice(1));
+var TEXT=P.get('t')||'Butterflies have colorful wings. Beetles are heavy and strong.';
+var SID=P.get('sid')||'',X=P.get('x')||'';
+function $(i){return document.getElementById(i)}
+function norm(s){return s.toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9' ]+/g,' ').split(/\s+/).filter(Boolean)}
+var raw=TEXT.split(/\s+/).filter(Boolean),ref=raw.map(function(w){return norm(w).join('')});
+function lev(a,b){var m=a.length,n=b.length,d=[],i,j;for(i=0;i<=m;i++){d[i]=[i]}for(j=0;j<=n;j++)d[0][j]=j;
+ for(i=1;i<=m;i++)for(j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n]}
+function sim(a,b){var L=Math.max(a.length,b.length);return L?1-lev(a,b)/L:1}
+var NUM={'1':'one','2':'two','3':'three','4':'four','5':'five','6':'six','7':'seven','8':'eight','9':'nine','10':'ten'};
+function align(hyp){ // returns per-ref {st:'ok'|'bad'|'mis',h:heard}
+ var m=ref.length,n=hyp.length,d=[],b=[],i,j;
+ for(i=0;i<=m;i++){d[i]=[];b[i]=[]}d[0][0]=0;
+ for(i=1;i<=m;i++){d[i][0]=i;b[i][0]='d'}for(j=1;j<=n;j++){d[0][j]=j;b[0][j]='i'}
+ for(i=1;i<=m;i++)for(j=1;j<=n;j++){
+  var s=1-sim(ref[i-1],NUM[hyp[j-1]]||hyp[j-1]);var c=[d[i-1][j-1]+s,d[i-1][j]+1,d[i][j-1]+1],k=c.indexOf(Math.min.apply(0,c));
+  d[i][j]=c[k];b[i][j]=['s','d','i'][k]}
+ var out=[];i=m;j=n;
+ while(i>0||j>0){var t=b[i][j];
+  if(t==='s'){var h=NUM[hyp[j-1]]||hyp[j-1],sm=sim(ref[i-1],h);out[i-1]={st:sm>=.8?'ok':'bad',h:hyp[j-1],sm:sm};i--;j--}
+  else if(t==='d'){out[i-1]={st:'mis',h:''};i--}else j--}
+ return out}
+function show(res){var h=$('txt');h.innerHTML='';
+ res.forEach(function(r,i){var s=document.createElement('span');s.className='w '+(r?r.st:'');s.textContent=raw[i];s.onclick=function(){speak(raw[i].replace(/[^\w']/g,''),.6)};h.appendChild(s);h.appendChild(document.createTextNode(' '))})}
+function plain(){var h=$('txt');h.innerHTML='';raw.forEach(function(w){var s=document.createElement('span');s.className='w';s.textContent=w;s.onclick=function(){speak(w.replace(/[^\w']/g,''),.6)};h.appendChild(s);h.appendChild(document.createTextNode(' '))})}
+var PC={};function phon(w,el){w=w.toLowerCase();if(PC[w]!==undefined){el.textContent=PC[w];return}
+ try{fetch('https://api.dictionaryapi.dev/v2/entries/en/'+encodeURIComponent(w)).then(function(r){return r.json()}).then(function(j){
+  var p='';if(Array.isArray(j)){var e=j[0]||{};p=e.phonetic||'';(e.phonetics||[]).forEach(function(x){if(!p&&x.text)p=x.text})}
+  PC[w]=p;el.textContent=p}).catch(function(){})}catch(e){}}
+function speak(t,r){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=r||.85;speechSynthesis.speak(u)}catch(e){}}
+function msg(t){var m=$('msg');m.hidden=!t;m.textContent=t||''}
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rc=null,on=false,fin='',last='';
+function finish(){on=false;$('rec').textContent='🎙️ ابدأ التسجيل';$('rec').classList.remove('on');
+ var hyp=norm(fin+' '+last);if(!hyp.length){msg('لم أسمع صوتًا. قرّب الجوال وحاول مرة أخرى.');return}
+ var res=align(hyp);show(res);var ok=0,L=$('list');L.innerHTML='';
+ res.forEach(function(r,i){if(!r)return;if(r.st==='ok')ok++;else{var d=document.createElement('div');d.className='row';
+  d.innerHTML='<span>'+(r.st==='mis'?'لم تُقرأ':'سُمعت')+(r.h?': <i></i>':'')+'</span> <span>الصحيح: <b></b></span> <button class="g">🔊</button>';
+  if(r.h)d.querySelector('i').textContent=r.h;d.querySelector('b').textContent=raw[i].replace(/[^\w']/g,'');
+  d.querySelector('button').onclick=function(){speak(raw[i].replace(/[^\w']/g,''),.55)};L.appendChild(d);
+  var pe=document.createElement('span');pe.className='ph';d.appendChild(pe);phon(raw[i].replace(/[^\w']/g,''),pe)}});
+ var pc=Math.round(ok/ref.length*100);$('score').textContent=(pc>=85?'🌟 ممتاز! ':pc>=60?'👍 جيد! ':'💪 حاول مجددًا! ')+ok+' من '+ref.length+' ('+pc+'%)';
+ $('res').hidden=false;$('heard').textContent='سُمع: '+hyp.join(' ');window.__pc=pc}
+$('rec').onclick=function(){
+ if(!SR){msg('هذا المتصفح لا يدعم التعرف على الصوت. افتح الرابط من Chrome.');return}
+ if(on){on=false;try{rc.stop()}catch(e){}return}
+ fin='';last='';$('res').hidden=true;plain();msg('');
+ rc=new SR();rc.lang='en-US';rc.continuous=true;rc.interimResults=true;
+ rc.onresult=function(e){last='';for(var i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)fin+=' '+e.results[i][0].transcript;else last+=' '+e.results[i][0].transcript}$('heard').textContent=(fin+last).trim()};
+ rc.onerror=function(e){if(e.error==='not-allowed'||e.error==='service-not-allowed')msg('الميكروفون غير مسموح. اضغط على القفل بجانب الرابط واسمح بالميكروفون ثم أعد المحاولة.');else if(e.error==='no-speech')msg('لم أسمع صوتًا.');else if(e.error!=='aborted')msg('تعذّر التسجيل: '+e.error)};
+ rc.onend=function(){if(on){on=false;finish()}};
+ try{rc.start();on=true;$('rec').textContent='⏹️ إيقاف';$('rec').classList.add('on')}catch(e){msg('تعذّر تشغيل الميكروفون.')}};
+$('all').onclick=function(){speak(TEXT,.8)};
+$('again').onclick=function(){$('res').hidden=true;plain();$('heard').textContent=''};
+$('done').onclick=function(){var r={type:'ya-read',sid:SID,pc:window.__pc||0};try{if(window.opener)window.opener.postMessage(r,'*')}catch(e){}try{window.close()}catch(e){}msg('تم. يمكنك إغلاق هذه الصفحة والعودة للتطبيق.')};
+plain();
+window.__t={align:align,ref:ref,norm:norm};
+})();
+</script></body></html>
